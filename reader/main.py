@@ -2,11 +2,10 @@ import time
 from nfc_reader import NFCReader
 from config import TAP_COOLDOWN_SECONDS
 from device import get_reader_id
+from tap_message import build_tap_message
 
 # Get the Raspberry Pi serial number for the unique reader id
 reader_id = get_reader_id()
-print(f"Reader ID: {reader_id}")
-
 reader = NFCReader()
 
 # Store the last accepted UID and its timestamp
@@ -26,10 +25,12 @@ while True:
         current_time = time.monotonic()
 
         if uid == last_uid and (current_time - last_tap_time) < TAP_COOLDOWN_SECONDS:
-            print("Tap ignored cooldown active")
+            print("Tap ignored: cooldown active")
 
         else:
-            print(f"Tag detected: {uid}")
+            # Build the tap message and print it
+            tap_message = build_tap_message(reader_id, uid)
+            print(f"Tap detected: {tap_message}")
 
             last_uid = uid
             last_tap_time = current_time
