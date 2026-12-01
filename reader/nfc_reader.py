@@ -1,3 +1,7 @@
+# Guides Used:
+# https://docs.circuitpython.org/projects/pn532/en/latest/examples.html
+# https://docs.circuitpython.org/projects/pn532/en/latest/api.html
+
 import board
 import busio
 from adafruit_pn532.i2c import PN532_I2C
