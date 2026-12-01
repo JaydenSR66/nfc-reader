@@ -1,6 +1,7 @@
 import board
 import busio
 from adafruit_pn532.i2c import PN532_I2C
+from config import READ_TIMEOUT
 
 class NFCReader:
     def __init__(self):
@@ -15,8 +16,8 @@ class NFCReader:
         print("Waiting for NFC tag:")
 
     def read_uid(self):
-        # Check for an NFC tag, waiting up to 0.5 seconds before returning None if no tag is detected
-        uid = self.pn532.read_passive_target(timeout=0.5)
+        # Check for an NFC tag, waiting up to READ_TIMEOUT seconds before returning None if no tag is detected
+        uid = self.pn532.read_passive_target(timeout=READ_TIMEOUT)
 
         if uid is None:
             return None
