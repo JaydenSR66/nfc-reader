@@ -1,8 +1,14 @@
 import time
 from nfc_reader import NFCReader
 from config import TAP_COOLDOWN_SECONDS
+from device import get_reader_id
+
+# Get the Raspberry Pi serial number for the unique reader id
+reader_id = get_reader_id()
+print(f"Reader ID: {reader_id}")
 
 reader = NFCReader()
+
 # Store the last accepted UID and its timestamp
 last_uid = None
 last_tap_time = 0
