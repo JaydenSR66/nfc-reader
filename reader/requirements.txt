@@ -1,3 +1,5 @@
 adafruit-circuitpython-pn532
 # Typing needs version 1.1.1 because newer versions need Python 3.8+ and the Pi uses Python 3.7
 adafruit-circuitpython-typing==1.1.1
+# Paho version 2.1.0 works with Python 3.7 newer versions required Python 3.9
+paho-mqtt==2.1.0

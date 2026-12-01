@@ -3,9 +3,11 @@ from nfc_reader import NFCReader
 from config import TAP_COOLDOWN_SECONDS
 from device import get_reader_id
 from tap_message import build_tap_message
+from uploader import TapUploader
 
 # Get the Raspberry Pi serial number for the unique reader id
 reader_id = get_reader_id()
+uploader = TapUploader(reader_id)
 reader = NFCReader()
 
 # Store the last accepted UID and its timestamp
@@ -31,6 +33,8 @@ while True:
             # Build the tap message and print it
             tap_message = build_tap_message(reader_id, uid)
             print(f"Tap detected: {tap_message}")
+
+            uploader.send_tap(tap_message)
 
             last_uid = uid
             last_tap_time = current_time
