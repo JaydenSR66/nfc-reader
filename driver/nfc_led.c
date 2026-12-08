@@ -1,10 +1,10 @@
 /*
  ============================================================================
- Name        : lkmdata.c
- Author      : AR
- Version     : 0.2
+ Name        : nfc_lead.c
+ Author      : JR
+ Version     : 0.1
  Copyright   : See Abertay copyright notice
- Description : LKM with read and write functions - lab03
+ Description : Traffic light LED driver for NFC tap reader
  ============================================================================
  */
 
@@ -59,7 +59,7 @@ static int __init nfc_led_init(void){
 		      printk(KERN_ALERT "Failed to create the device\n");
 		      return PTR_ERR(nfcLedDevice);
 		   }
-		   printk(KERN_INFO "chardev: device class created correctly\n"); // Made it! device was initialized
+		   printk(KERN_INFO "chardev: device class created correctly\n"); // Device was initialized
 
    return 0;
 }
