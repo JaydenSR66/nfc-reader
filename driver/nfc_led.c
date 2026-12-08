@@ -9,6 +9,7 @@
  Guides Used :
  https://gist.github.com/gnitnaw/b116f358fa688897fe00
  https://kernel.org/doc/html/v5.12/driver-api/gpio/legacy.html
+ https://gist.github.com/wendlers/b02c5479c6f647d28a25
 
  */
 
@@ -18,6 +19,7 @@
 #include <linux/device.h>
 #include <linux/uaccess.h>
 #include <linux/gpio.h>
+#include <linux/ioctl.h>
 
 #define DEVICE_NAME "nfc_led"
 #define CLASS_NAME  "nfc_led_class"
@@ -26,6 +28,13 @@
 #define LED_RED 17
 #define LED_YELLOW 27
 #define LED_GREEN 22
+
+// ioctl commands sent from the Python program to pick which LED to show
+#define NFC_LED_MAGIC 'n'
+#define NFC_LED_OFF _IO(NFC_LED_MAGIC, 0)
+#define NFC_LED_RED _IO(NFC_LED_MAGIC, 1)
+#define NFC_LED_YELLOW _IO(NFC_LED_MAGIC, 2)
+#define NFC_LED_GREEN _IO(NFC_LED_MAGIC, 3)
 
 //visible with modinfo
 MODULE_LICENSE("GPL");
@@ -46,6 +55,33 @@ static struct gpio leds[] = {
     {LED_YELLOW, GPIOF_OUT_INIT_LOW, "nfc_led_yellow"},
     {LED_GREEN, GPIOF_OUT_INIT_LOW, "nfc_led_green"},
 };
+
+// St each LED on (1) or off (0)
+static void nfc_led_set(int red, int yellow, int green) {
+    gpio_set_vaule(LED_RED, red);
+    gpio_set_vaule(LED_YELLOW, yellow);
+    gpio_set_vaule(LED_GREEN, green);
+}
+
+static long nfc_led_ioctl(struct file *file, unsigned int cmd, unsigned long arg) {
+    switch (cmd) {
+        case NFC_LED_OFF:
+            nfc_led_set(0, 0, 0);
+            break;
+        case NFC_LED_RED:
+            nfc_led_set(1, 0, 0);
+            break;
+        case NFC_LED_YELLOW:
+            nfc_led_set(0, 1, 0);
+            break;
+        case NFC_LED_GREEN:
+            nfc_led_set(0, 0, 1);
+            break;
+        default:
+            return -ENOTTY;
+    }
+    return 0;
+}
 
 static struct file_operations nfc_led_fops = {
     .owner = THIS_MODULE,
