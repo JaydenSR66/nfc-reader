@@ -10,6 +10,7 @@ READER_ID_PREFIX = "reader-"
 
 # Device driver created by the nfc-led kernel module
 LED_DEVICE = "/dev/nfc_led"
+LED_RESULT_SECONDS = 5
 
 # AWS Routes
 AWS_ENDPOINT = "a1gosp2x0emp4z-ats.iot.us-east-1.amazonaws.com"

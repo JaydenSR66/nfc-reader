@@ -1,14 +1,18 @@
 import time
 from nfc_reader import NFCReader
-from config import TAP_COOLDOWN_SECONDS
+from config import TAP_COOLDOWN_SECONDS, LED_RESULT_SECONDS
 from device import get_reader_id
 from tap_message import build_tap_message
 from uploader import TapUploader
+from feedback import NfcLedFeedback
 
 # Get the Raspberry Pi serial number for the unique reader id
 reader_id = get_reader_id()
 uploader = TapUploader(reader_id)
 reader = NFCReader()
+leds = NfcLedFeedback()
+
+leds.yellow() # Idle ready for tap
 
 # Store the last accepted UID and its timestamp
 last_uid = None
@@ -28,13 +32,26 @@ while True:
 
         if uid == last_uid and (current_time - last_tap_time) < TAP_COOLDOWN_SECONDS:
             print("Tap ignored: cooldown active")
+            leds.red() # Show red for error
+            time.sleep(LED_RESULT_SECONDS)
+            leds.yellow() # Show yellow for idle
 
         else:
             # Build the tap message and print it
             tap_message = build_tap_message(reader_id, uid)
             print(f"Tap detected: {tap_message}")
 
-            uploader.send_tap(tap_message)
+            leds.flash_yellow() # Flash yellow while the tap message is being sent
+
+            try:
+                uploader.send_tap(tap_message)
+                leds.green() # Display green for AWS successful confirmation
+            except RuntimeError:
+                leds.red() # Display red for error sending the tap
+                print("Failed to send")
+
+            time.sleep(LED_RESULT_SECONDS)
+            leds.yellow() # Back to idle
 
             last_uid = uid
             last_tap_time = current_time
