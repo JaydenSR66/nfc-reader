@@ -45,9 +45,16 @@ class TapUploader:
         payload = json.dumps(tap_message)
 
         # Publish the message using QoS 1 AWS must acknowlege the request, so no messages are silently lost
-        result = self.client.publish(self.topic, payload,qos=1,)
+        result = self.client.publish(self.topic, payload, qos=1,)
 
+        # Check that the message was queued to be sent
         if result.rc != mqtt.MQTT_ERR_SUCCESS:
             raise RuntimeError("Failed to publish tap message")
+
+        # Wait 5 seconds for AWS to confirm it received the tap
+        result.wait_for_publish(timeout=5)
+
+        if not result.is_published:
+            raise RuntimeError("AWS did not receive tap message")
 
         print("Published tap message successfully")
