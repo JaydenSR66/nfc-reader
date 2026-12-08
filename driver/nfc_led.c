@@ -59,16 +59,16 @@ static int __init nfc_led_init(void) {
         return ret;
     }
 
-    printk(KERN_INFO "chardev: Initializing the chardev LKM\n");
+    printk(KERN_INFO "nfc_led: Initializing the nfc_led LKM\n");
 
     // Dynamically allocate a major number for the device
     Major = register_chrdev(0, DEVICE_NAME, &nfc_led_fops);
     if (Major < 0) {
-        printk(KERN_ALERT "chardev failed to register a major number\n");
+        printk(KERN_ALERT "nfc_led failed to register a major number\n");
         gpio_free_array(leds, ARRAY_SIZE(leds)); // Release the pins claimed earlier
         return Major;
     }
-    printk(KERN_INFO "chardev: registered correctly with major number %d\n", Major);
+    printk(KERN_INFO "nfc_led: registered correctly with major number %d\n", Major);
 
     // Register the device class
     nfcLedClass = class_create(THIS_MODULE, CLASS_NAME);
@@ -79,7 +79,7 @@ static int __init nfc_led_init(void) {
         gpio_free_array(leds, ARRAY_SIZE(leds)); // Release the pins claimed earlier
         return PTR_ERR(nfcLedClass); // Correct way to return an error on a pointer
     }
-    printk(KERN_INFO "chardev: device class registered correctly\n");
+    printk(KERN_INFO "nfc_led: device class registered correctly\n");
 
     // Register the device driver
     nfcLedDevice = device_create(nfcLedClass, NULL, MKDEV(Major, 0), NULL, DEVICE_NAME);
@@ -90,7 +90,7 @@ static int __init nfc_led_init(void) {
         gpio_free_array(leds, ARRAY_SIZE(leds)); // Release the pins claimed earlier
         return PTR_ERR(nfcLedDevice);
     }
-    printk(KERN_INFO "chardev: device class created correctly\n"); // Device was initialized
+    printk(KERN_INFO "nfc_led: device class created correctly\n"); // Device was initialized
 
     return 0;
 }
