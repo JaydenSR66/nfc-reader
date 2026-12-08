@@ -32,4 +32,4 @@ class NfcLedFeedback:
         self._send(NFC_LED_RED)
 
     def flash_yellow(self):
-        self._send(NFC_LED_YELLOW)
+        self._send(NFC_LED_FLASH_YELLOW)
