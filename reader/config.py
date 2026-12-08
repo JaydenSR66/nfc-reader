@@ -8,6 +8,9 @@ TAP_COOLDOWN_SECONDS = 10
 READ_TIMEOUT = 0.5
 READER_ID_PREFIX = "reader-"
 
+# Device driver created by the nfc-led kernel module
+LED_DEVICE = "/dev/nfc_led"
+
 # AWS Routes
 AWS_ENDPOINT = "a1gosp2x0emp4z-ats.iot.us-east-1.amazonaws.com"
 AWS_TOPIC = "nfc-taps"
