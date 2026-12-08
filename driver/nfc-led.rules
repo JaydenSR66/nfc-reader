@@ -1,0 +1,2 @@
+# Give the nfcreader group access to /dev/nfc_led, and deny all other users
+KERNEL=="nfc_led", GROUP="nfcreader", MODE="0660"
