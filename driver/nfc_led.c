@@ -19,8 +19,8 @@
 #include <linux/uaccess.h>
 #include <linux/gpio.h>
 
-#define  DEVICE_NAME "nfc_led"
-#define  CLASS_NAME  "nfc_led_class"
+#define DEVICE_NAME "nfc_led"
+#define CLASS_NAME  "nfc_led_class"
 
 // GPIO pins the lights are connected too
 #define LED_RED 17
@@ -29,83 +29,88 @@
 
 //visible with modinfo
 MODULE_LICENSE("GPL");
+
 MODULE_AUTHOR("Jayden Robertson");
+
 MODULE_DESCRIPTION("Traffic light LED driver for NFC tap reader");
+
 MODULE_VERSION("0.1");
 
 static int Major = 0; // Assigned automatically later by register_chrdev()
-static struct class*  nfcLedClass  = NULL;
-static struct device* nfcLedDevice = NULL;
+static struct class *nfcLedClass = NULL;
+static struct device *nfcLedDevice = NULL;
 
 // Grouped all leds into one array so all three pins can be claimed from the kernel together rather than requesting each pin separately
 static struct gpio leds[] = {
-	{ LED_RED, GPIOF_OUT_INIT_LOW, "nfc_led_red" },
-	{ LED_YELLOW, GPIOF_OUT_INIT_LOW, "nfc_led_yellow" },
-	{ LED_GREEN, GPIOF_OUT_INIT_LOW, "nfc_led_green" },
+    {LED_RED, GPIOF_OUT_INIT_LOW, "nfc_led_red"},
+    {LED_YELLOW, GPIOF_OUT_INIT_LOW, "nfc_led_yellow"},
+    {LED_GREEN, GPIOF_OUT_INIT_LOW, "nfc_led_green"},
 };
 
 static struct file_operations nfc_led_fops = {
     .owner = THIS_MODULE,
 };
 
-static int __init nfc_led_init(void){
-	// Attempt to claim the LED pins from the kernel and set them as outputs
-	int ret = gpio_request_array(leds, ARRAY_SIZE(leds));
-	if (ret) {
-		printk(KERN_ALERT "gpio_request_array failed\n");
-		return ret;
-	}
+static int __init nfc_led_init(void) {
+    // Attempt to claim the LED pins from the kernel and set them as outputs
+    int ret = gpio_request_array(leds, ARRAY_SIZE(leds));
+    if (ret) {
+        printk(KERN_ALERT "gpio_request_array failed\n");
+        return ret;
+    }
 
-	 printk(KERN_INFO "chardev: Initializing the chardev LKM\n");
+    printk(KERN_INFO "chardev: Initializing the chardev LKM\n");
 
-		   // Dynamically allocate a major number for the device
-		   Major = register_chrdev(0, DEVICE_NAME, &nfc_led_fops);
-		      if (Major<0){
-		         printk(KERN_ALERT "chardev failed to register a major number\n");
-		      	 gpio_free_array(leds, ARRAY_SIZE(leds)); // Release the pins claimed earlier
-		         return Major;
-		      }
-		   printk(KERN_INFO "chardev: registered correctly with major number %d\n", Major);
+    // Dynamically allocate a major number for the device
+    Major = register_chrdev(0, DEVICE_NAME, &nfc_led_fops);
+    if (Major < 0) {
+        printk(KERN_ALERT "chardev failed to register a major number\n");
+        gpio_free_array(leds, ARRAY_SIZE(leds)); // Release the pins claimed earlier
+        return Major;
+    }
+    printk(KERN_INFO "chardev: registered correctly with major number %d\n", Major);
 
-		   // Register the device class
-		   nfcLedClass = class_create(THIS_MODULE, CLASS_NAME);
-		   if (IS_ERR(nfcLedClass)){                // Check for error and clean up if there is
-		      unregister_chrdev(Major, DEVICE_NAME);
-		      printk(KERN_ALERT "Failed to register device class\n");
-		   	  gpio_free_array(leds, ARRAY_SIZE(leds)); // Release the pins claimed earlier
-		      return PTR_ERR(nfcLedClass);          // Correct way to return an error on a pointer
-		   }
-		   printk(KERN_INFO "chardev: device class registered correctly\n");
+    // Register the device class
+    nfcLedClass = class_create(THIS_MODULE, CLASS_NAME);
+    if (IS_ERR(nfcLedClass)) {
+        // Check for error and clean up if there is
+        unregister_chrdev(Major, DEVICE_NAME);
+        printk(KERN_ALERT "Failed to register device class\n");
+        gpio_free_array(leds, ARRAY_SIZE(leds)); // Release the pins claimed earlier
+        return PTR_ERR(nfcLedClass); // Correct way to return an error on a pointer
+    }
+    printk(KERN_INFO "chardev: device class registered correctly\n");
 
-		   // Register the device driver
-		   nfcLedDevice = device_create(nfcLedClass, NULL, MKDEV(Major, 0), NULL, DEVICE_NAME);
-		   if (IS_ERR(nfcLedDevice)){
-		      class_destroy(nfcLedClass);
-		      unregister_chrdev(Major, DEVICE_NAME);
-		      printk(KERN_ALERT "Failed to create the device\n");
-		   	  gpio_free_array(leds, ARRAY_SIZE(leds)); // Release the pins claimed earlier
-		      return PTR_ERR(nfcLedDevice);
-		   }
-		   printk(KERN_INFO "chardev: device class created correctly\n"); // Device was initialized
+    // Register the device driver
+    nfcLedDevice = device_create(nfcLedClass, NULL, MKDEV(Major, 0), NULL, DEVICE_NAME);
+    if (IS_ERR(nfcLedDevice)) {
+        class_destroy(nfcLedClass);
+        unregister_chrdev(Major, DEVICE_NAME);
+        printk(KERN_ALERT "Failed to create the device\n");
+        gpio_free_array(leds, ARRAY_SIZE(leds)); // Release the pins claimed earlier
+        return PTR_ERR(nfcLedDevice);
+    }
+    printk(KERN_INFO "chardev: device class created correctly\n"); // Device was initialized
 
-   return 0;
+    return 0;
 }
 
-static void __exit nfc_led_exit(void){
-	int i;
-	device_destroy(nfcLedClass, MKDEV(Major, 0)); // remove the device
-	class_unregister(nfcLedClass);  // unregister the device class
-	class_destroy(nfcLedClass);     // remove the device class
-	unregister_chrdev(Major, DEVICE_NAME);   // unregister the major number
+static void __exit nfc_led_exit(void) {
+    int i;
+    device_destroy(nfcLedClass, MKDEV(Major, 0)); // remove the device
+    class_unregister(nfcLedClass); // unregister the device class
+    class_destroy(nfcLedClass); // remove the device class
+    unregister_chrdev(Major, DEVICE_NAME); // unregister the major number
 
-	// Loop through each LED in the array
-	for (i = 0; i< ARRAY_SIZE(leds);i++) {
-		gpio_set_value(leds[i].gpio, 0); // Turn the LED off so none are left on
-	}
+    // Loop through each LED in the array
+    for (i = 0; i < ARRAY_SIZE(leds); i++) {
+        gpio_set_value(leds[i].gpio, 0); // Turn the LED off so none are left on
+    }
 
-	gpio_free_array(leds, ARRAY_SIZE(leds)); // Release all three GPIO pins
-	printk(KERN_INFO "nfc_led: Module removed\n");
+    gpio_free_array(leds, ARRAY_SIZE(leds)); // Release all three GPIO pins
+    printk(KERN_INFO "nfc_led: Module removed\n");
 }
 
 module_init(nfc_led_init);
+
 module_exit(nfc_led_exit);
