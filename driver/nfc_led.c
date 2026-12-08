@@ -58,9 +58,9 @@ static struct gpio leds[] = {
 
 // St each LED on (1) or off (0)
 static void nfc_led_set(int red, int yellow, int green) {
-    gpio_set_vaule(LED_RED, red);
-    gpio_set_vaule(LED_YELLOW, yellow);
-    gpio_set_vaule(LED_GREEN, green);
+    gpio_set_value(LED_RED, red);
+    gpio_set_value(LED_YELLOW, yellow);
+    gpio_set_value(LED_GREEN, green);
 }
 
 static long nfc_led_ioctl(struct file *file, unsigned int cmd, unsigned long arg) {
@@ -85,6 +85,7 @@ static long nfc_led_ioctl(struct file *file, unsigned int cmd, unsigned long arg
 
 static struct file_operations nfc_led_fops = {
     .owner = THIS_MODULE,
+    .unlocked_ioctl = nfc_led_ioctl, // Run nfc_led_ioctl when the Python program sends an ioctl command
 };
 
 static int __init nfc_led_init(void) {
