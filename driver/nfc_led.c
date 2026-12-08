@@ -10,6 +10,7 @@
  https://gist.github.com/gnitnaw/b116f358fa688897fe00
  https://kernel.org/doc/html/v5.12/driver-api/gpio/legacy.html
  https://gist.github.com/wendlers/b02c5479c6f647d28a25
+https://snoopy3921.github.io/luckfox_ldd/12_kernel_timer/
 
  */
 
@@ -20,6 +21,7 @@
 #include <linux/uaccess.h>
 #include <linux/gpio.h>
 #include <linux/ioctl.h>
+#include <linux/timer.h> // Provides kernel timers needed to flash the yellow LED
 
 #define DEVICE_NAME "nfc_led"
 #define CLASS_NAME  "nfc_led_class"
@@ -35,6 +37,7 @@
 #define NFC_LED_RED _IO(NFC_LED_MAGIC, 1)
 #define NFC_LED_YELLOW _IO(NFC_LED_MAGIC, 2)
 #define NFC_LED_GREEN _IO(NFC_LED_MAGIC, 3)
+#define NFC_LED_FLASH_YELLOW _IO(NFC_LED_MAGIC, 4)
 
 //visible with modinfo
 MODULE_LICENSE("GPL");
@@ -56,11 +59,25 @@ static struct gpio leds[] = {
     {LED_GREEN, GPIOF_OUT_INIT_LOW, "nfc_led_green"},
 };
 
+#define FLASH_INTERVAL_MS 150 // How often yellow switches on and off while flashing
+static struct timer_list flash_timer; // Kernel timer that does the flashing
+static int flash_state = 0;
+
 // St each LED on (1) or off (0)
 static void nfc_led_set(int red, int yellow, int green) {
+    del_timer_sync(&flash_timer); // Stop any flashing before setting LEDs
     gpio_set_value(LED_RED, red);
     gpio_set_value(LED_YELLOW, yellow);
     gpio_set_value(LED_GREEN, green);
+}
+
+// Runs everytime the flash timer countdown finishes, toggles yellow and then restarts the timer
+static void nfc_led_flash(struct timer_list *timer) {
+    flash_state = !flash_state;
+    gpio_set_value(LED_YELLOW, flash_state);
+
+    // Schedule this function to run again after FLASH_INTERVAL_MS
+    mod_timer(&flash_timer, jiffies + msecs_to_jiffies(FLASH_INTERVAL_MS));
 }
 
 static long nfc_led_ioctl(struct file *file, unsigned int cmd, unsigned long arg) {
@@ -76,6 +93,11 @@ static long nfc_led_ioctl(struct file *file, unsigned int cmd, unsigned long arg
             break;
         case NFC_LED_GREEN:
             nfc_led_set(0, 0, 1);
+            break;
+        case NFC_LED_FLASH_YELLOW:
+            nfc_led_set(0, 0, 0);
+            flash_state = 0;
+            mod_timer(&flash_timer, jiffies);
             break;
         default:
             return -ENOTTY;
@@ -95,6 +117,8 @@ static int __init nfc_led_init(void) {
         printk(KERN_ALERT "gpio_request_array failed\n");
         return ret;
     }
+    // Set up the flash timer so it runs nfc_led_flash each time the flash timers countdown finishes
+    timer_setup(&flash_timer, nfc_led_flash, 0);
 
     printk(KERN_INFO "nfc_led: Initializing the nfc_led LKM\n");
 
@@ -133,17 +157,11 @@ static int __init nfc_led_init(void) {
 }
 
 static void __exit nfc_led_exit(void) {
-    int i;
     device_destroy(nfcLedClass, MKDEV(Major, 0)); // remove the device
     class_unregister(nfcLedClass); // unregister the device class
     class_destroy(nfcLedClass); // remove the device class
     unregister_chrdev(Major, DEVICE_NAME); // unregister the major number
-
-    // Loop through each LED in the array
-    for (i = 0; i < ARRAY_SIZE(leds); i++) {
-        gpio_set_value(leds[i].gpio, 0); // Turn the LED off so none are left on
-    }
-
+    nfc_led_set(0, 0, 0); // Turn off all lights
     gpio_free_array(leds, ARRAY_SIZE(leds)); // Release all three GPIO pins
     printk(KERN_INFO "nfc_led: Module removed\n");
 }
