@@ -27,3 +27,7 @@ def replace_taps(taps):
     with open(OFFLINE_TAPS_PATH, "r") as f:
         for tap in taps:
             f.write(json.dumps(tap) + "\n")
+
+# Returns true if there are any taps waiting to be sent to AWS
+def has_saved_taps():
+    return os.path.exists(OFFLINE_TAPS_PATH)
