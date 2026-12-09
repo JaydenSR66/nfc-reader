@@ -58,3 +58,7 @@ class TapUploader:
             raise RuntimeError("AWS did not receive tap message")
 
         print("Published tap message successfully")
+
+    # Return true if the Pi is currently connected to AWS IoT Core
+    def is_connected(self):
+        return self.client.is_connected()

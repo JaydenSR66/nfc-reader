@@ -5,8 +5,9 @@ from device import get_reader_id
 from tap_message import build_tap_message
 from uploader import TapUploader
 from feedback import NfcLedFeedback
+from local_taps import save_tap
 
-# Set up the LEDs first so the lights display even if AWS fails later as taps can be stored in memory
+# Set up the LEDs first so the lights display even if AWS fails later as taps can be saved locally
 leds = NfcLedFeedback()
 
 # Get the Raspberry Pi serial number for the unique reader id
@@ -43,22 +44,39 @@ while True:
             tap_message = build_tap_message(reader_id, uid)
             print(f"Tap detected: {tap_message}")
 
-            leds.flash_yellow() # Flash yellow while the tap message is being sent
-            flash_started = time.monotonic()
+            if uploader.is_connected():
+                leds.flash_yellow()  # AWS is online, flash yellow while the tap message is being sent
+                flash_started = time.monotonic()
 
-            try:
-                uploader.send_tap(tap_message)
-                sent = True
-            except RuntimeError:
-                sent = False
-                print("Failed to send")
+                try:
+                    uploader.send_tap(tap_message)
+                    sent = True
+                except RuntimeError:
+                        sent = False
+                        print("Failed: To send tap to AWS, saving tap locally")
 
-            elapsed = time.monotonic() - flash_started
-            if elapsed < LED_MIN_FLASH_SECONDS:
-                time.sleep(LED_MIN_FLASH_SECONDS - elapsed)
+                        try:
+                            save_tap(tap_message)
+                        except OSError:
+                            print("Failed: Could not save tap locally")
+
+                # Keep flashing until the minimum time has passed
+                elapsed = time.monotonic() - flash_started
+                if elapsed < LED_MIN_FLASH_SECONDS:
+                    time.sleep(LED_MIN_FLASH_SECONDS - elapsed)
+
+            else:
+                try:
+                    save_tap(tap_message)
+                    print("Offline: Tap saved locally")
+                    sent = True
+                except OSError:
+                    print("Failed: Could not save tap locally")
+                    sent = False
+
 
             if sent:
-                leds.green() # Display green for AWS successful confirmation
+                leds.green() # Display green for AWS successful confirmation or saved locally
             else:
                 leds.red() # Display red for error sending the tap
 
@@ -68,5 +86,5 @@ while True:
             last_uid = uid
             last_tap_time = current_time
 
-        # Mark the NFC tag is as currently present, even if its tap was rejected by cooldown
+        # Mark the NFC tag as currently present, even if its tap was rejected by cooldown
         nfc_tag_present = True
