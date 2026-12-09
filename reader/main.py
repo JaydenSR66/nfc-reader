@@ -1,6 +1,6 @@
 import time
 from nfc_reader import NFCReader
-from config import TAP_COOLDOWN_SECONDS, LED_RESULT_SECONDS
+from config import TAP_COOLDOWN_SECONDS, LED_RESULT_SECONDS, LED_MIN_FLASH_SECONDS
 from device import get_reader_id
 from tap_message import build_tap_message
 from uploader import TapUploader
@@ -42,13 +42,23 @@ while True:
             print(f"Tap detected: {tap_message}")
 
             leds.flash_yellow() # Flash yellow while the tap message is being sent
+            flash_started = time.monotonic()
 
             try:
                 uploader.send_tap(tap_message)
-                leds.green() # Display green for AWS successful confirmation
+                sent = True
             except RuntimeError:
-                leds.red() # Display red for error sending the tap
+                sent = False
                 print("Failed to send")
+
+            elapsed = time.monotonic() - flash_started
+            if elapsed < LED_MIN_FLASH_SECONDS:
+                time.sleep(LED_MIN_FLASH_SECONDS - elapsed)
+
+            if sent:
+                leds.green() # Display green for AWS successful confirmation
+            else:
+                leds.red() # Display red for error sending the tap
 
             time.sleep(LED_RESULT_SECONDS)
             leds.yellow() # Back to idle
