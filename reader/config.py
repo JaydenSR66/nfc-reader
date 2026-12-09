@@ -20,3 +20,6 @@ AWS_PORT = 8883
 CERT_PATH = os.path.join(CERT_DIR, "device.pem.crt")
 KEY_PATH = os.path.join(CERT_DIR, "private.pem.key")
 ROOT_CA_PATH = os.path.join(CERT_DIR, "AmazonRootCA1.pem")
+
+# File where taps are saved locally while Raspberry Pi is offline
+OFFLINE_TAPS_PATH = os.path.join(BASE_DIR, "offline_taps.jsonl")
