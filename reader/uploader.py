@@ -29,7 +29,7 @@ class TapUploader:
         )
 
         # Connect to the AWS IoT endpoint on a secure MQTT port
-        self.client.connect(AWS_ENDPOINT, AWS_PORT)
+        self.client.connect_async(AWS_ENDPOINT, AWS_PORT)
 
         # Start the background network loop so the main loop can keep reading NFC taps
         self.client.loop_start()

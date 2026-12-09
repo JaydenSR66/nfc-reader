@@ -6,11 +6,13 @@ from tap_message import build_tap_message
 from uploader import TapUploader
 from feedback import NfcLedFeedback
 
+# Set up the LEDs first so the lights display even if AWS fails later as taps can be stored in memory
+leds = NfcLedFeedback()
+
 # Get the Raspberry Pi serial number for the unique reader id
 reader_id = get_reader_id()
-uploader = TapUploader(reader_id)
 reader = NFCReader()
-leds = NfcLedFeedback()
+uploader = TapUploader(reader_id) # Connects to AWS in the background so won't crash if no internet connection
 
 leds.yellow() # Idle ready for tap
 
