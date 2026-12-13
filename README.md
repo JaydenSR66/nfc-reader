@@ -32,6 +32,8 @@ taps are saved on the Pi and uploaded once the connection returns.
 | Y | 13 (GPIO 27) |
 | G | 15 (GPIO 22) |
 
+<img src="https://github.com/user-attachments/assets/62f82c02-94b6-49e3-8a4a-c0fae573b0b5" alt="Wiring of the Raspberry Pi Zero W, PN532 NFC module and Traffic Light LED module" width="600">
+
 ## Setup
 
 ### 1: Enable I2C
@@ -75,6 +77,8 @@ Restart the Raspberry Pi so the group change takes effect.
 4. Create a DynamoDB table `nfc-taps` with partition key `readerId` and sort key `tappedAt`.
 5. Create an IoT rule with `SELECT * FROM 'nfc-taps/#'` and a DynamoDBv2 action writing to `nfc-taps`.
 6. Put your IoT endpoint in `reader/config.py` as `AWS_ENDPOINT`.
+
+<img src="https://github.com/user-attachments/assets/77680ade-1733-45da-8fb0-36c300e858c2" alt="Flow of tap data from the reader to DynamoDB" width="600">
 
 Restrict the private key so only the reader's user can read it:
 ```
